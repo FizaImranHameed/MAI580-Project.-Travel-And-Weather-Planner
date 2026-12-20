@@ -1,161 +1,148 @@
-"""Node functions. Each node returns an update (a dict), not the whole state."""
+from pydantic import BaseModel
+from typing import Literal
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import trim_messages
+from langgraph.runtime import Runtime
+from langgraph.types import interrupt, Command
 from app.llm import model
-from app.state import State
+from app.rag import retrieve_docs
+from app.state import Context, State
+from app.tools import TOOLS, WRITE_TOOLS
+
+
+model_with_tools = model.bind_tools(TOOLS)
+
+
+class Classification(BaseModel):
+    intent: Literal["weather", "attractions", "cost", "policy", "planning", "booking", "other"]
+    complexity: Literal["simple", "predictable", "complex"]
+
+
+classifier = model.with_structured_output(Classification)
 
 
 def call_model(state: State) -> dict:
     reply = model.invoke(state["messages"])
     return {"messages": [reply]}
 
-from openai import OpenAI
-import os
-import requests
-from dotenv import load_dotenv
 
-load_dotenv()
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+def analyze(state: State) -> dict:
+    reply = model.invoke([
+        SystemMessage("Restate the travel request in one sentence and list facts needed."),
+        state["messages"][-1],
+    ])
+    return {"analysis": reply.content}
 
-def get_weather(latitude: float, longitude: float, days: int) -> dict:
-    """Get weather forecast from Open-Meteo"""
-    url = "https://api.open-meteo.com/v1/forecast"
-    params = {
-        "latitude": latitude,
-        "longitude": longitude,
-        "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code",
-        "timezone": "auto",
-        "forecast_days": days
-    }
-    response = requests.get(url, params=params)
-    return response.json()
 
-def get_location_coords(location: str) -> dict:
-    """Get coordinates from location name using Nominatim"""
-    url = "https://nominatim.openstreetmap.org/search"
-    params = {
-        "q": location,
-        "format": "json",
-        "limit": 1
-    }
-    response = requests.get(url, params=params)
-    if response.json():
-        data = response.json()[0]
-        return {
-            "name": data.get("display_name"),
-            "latitude": float(data["lat"]),
-            "longitude": float(data["lon"])
-        }
-    return None
+def generate(state: State) -> dict:
+    reply = model.invoke([
+        SystemMessage("Create a useful first itinerary draft using this analysis: " + state.get("analysis", "")),
+        state["messages"][-1],
+    ])
+    return {"draft_itinerary": reply.content}
 
-def analyze(state: dict) -> dict:
-    """Analyze travel request and extract details"""
-    prompt = f"""Analyze this travel request:
-{state.get('user_input', '')}
 
-Extract:
-1. Destination
-2. Travel dates (start and end)
-3. Number of days
-4. Budget
-5. Travelers count
-6. Preferences (activities, pace, etc)
+def review(state: State) -> dict:
+    reply = model.invoke([
+        SystemMessage("Review and improve the draft. Keep it concise, practical, and honest."),
+        HumanMessage("Draft:\n" + state.get("draft_itinerary", "")),
+    ])
+    return {"messages": [AIMessage(reply.content)]}
 
-Return as structured data."""
-    
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}]
+
+def classify(state: State) -> dict:
+    result = classifier.invoke([
+        SystemMessage("Classify a travel request. Planning is complex; weather/attractions/cost are simple or predictable."),
+        state["messages"][-1],
+    ])
+    return {"intent": result.intent, "complexity": result.complexity}
+
+
+def route_by_intent(state: State) -> str:
+    return state.get("intent", "other")
+
+
+def route_by_complexity(state: State) -> str:
+    level = state.get("complexity", "simple")
+    return level if level in {"simple", "predictable", "complex"} else "simple"
+
+
+def retrieve(state: State) -> dict:
+    docs = retrieve_docs(state["messages"][-1].content)
+    return {"retrieved_docs": docs}
+
+
+def grounded_answer(state: State) -> dict:
+    context = "\n\n".join(f"[{d['source']}]\n{d['text']}" for d in state.get("retrieved_docs", []))
+    system = SystemMessage(
+        "Answer only from the local sources below. Cite each claim with [source]. "
+        "If there is no answer, say you do not know.\n\n" + context
     )
-    
-    return {"analysis": response.choices[0].message.content}
+    reply = model.invoke([system] + state["messages"])
+    return {"messages": [reply]}
 
-def get_weather_data(state: dict) -> dict:
-    """Fetch weather for destination"""
-    location = state.get('analysis', '')
-    coords = get_location_coords(location)
-    
-    if coords:
-        days = 7  # Default to 7 days
-        weather = get_weather(coords['latitude'], coords['longitude'], days)
-        return {
-            "location": coords,
-            "weather": weather
-        }
-    return {"weather": "Location not found"}
 
-def generate(state: dict) -> dict:
-    """Generate itinerary with weather data"""
-    analysis = state.get('analysis', '')
-    weather_info = state.get('weather', {})
-    
-    prompt = f"""Create a detailed travel itinerary:
-
-Travel Analysis: {analysis}
-
-Weather Data: {str(weather_info)}
-
-Include:
-- Day-by-day activities
-- Weather-appropriate recommendations
-- Best times to visit attractions
-- Budget breakdown
-- Accommodation suggestions
-- Transportation tips"""
-    
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}]
+def agent(state: State) -> dict:
+    recent = trim_messages(state["messages"], strategy="last", max_tokens=3000,
+                           token_counter=len, start_on="human", include_system=True)
+    profile = state.get("profile", {})
+    system = SystemMessage(
+        "You are a travel and weather planner. Use tools when useful. "
+        "Never invent live weather. Cite local policy sources. "
+        "The user's saved profile is " + str(profile)
     )
-    
-    return {"itinerary": response.choices[0].message.content}
+    reply = model_with_tools.invoke([system] + recent)
+    return {"messages": [reply]}
 
-def save_preferences(state: dict) -> dict:
-    """Save user preferences for memory"""
-    preferences = {
-        "destination": state.get('location', {}).get('name'),
-        "budget": state.get('analysis', ''),
-        "preferences": state.get('user_input', '')
-    }
-    # Store in database or file
-    return {"preferences_saved": preferences}
 
-def review(state: dict) -> dict:
-    """Review itinerary and prepare for approval"""
-    itinerary = state.get('itinerary', '')
-    
-    prompt = f"""Review this travel itinerary for feasibility:
+def load_profile(state: State, runtime: Runtime[Context]) -> dict:
+    if runtime.store is None or runtime.context is None:
+        return {"profile": {}}
+    item = runtime.store.get(("travelers", runtime.context.user_id), "profile")
+    return {"profile": item.value if item else {}}
 
-Itinerary: {itinerary}
 
-Check for:
-- Realistic timing
-- Budget compliance
-- Weather issues
-- Safety concerns
-- Improvement suggestions
+def remember(state: State, runtime: Runtime[Context]) -> dict:
+    if runtime.store is None:
+        return {}
+    text = " ".join(str(m.content) for m in state["messages"][-6:])
+    old = runtime.store.get(("travelers", runtime.context.user_id), "profile")
+    profile = dict(old.value if old else {})
+    low = text.lower()
+    if "prefer " in low:
+        preferences = profile.setdefault("preferences", [])
+        sentence = text[low.find("prefer "):]
+        preference = sentence.split(".")[0].strip()
+        if preference and preference not in preferences:
+            preferences.append(preference)
+    runtime.store.put(("travelers", runtime.context.user_id), "profile", profile)
+    return {"profile": profile}
 
-Provide a summary and ask if user wants to proceed."""
-    
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    
-    return {"review": response.choices[0].message.content}
 
-def approval(state: dict) -> dict:
-    """Get user approval before booking"""
-    return {
-        "status": "awaiting_approval",
-        "itinerary": state.get('itinerary'),
-        "review": state.get('review')
-    }
+def route_after_agent(state: State) -> Literal["validate", "approval", "tools"]:
+    last = state["messages"][-1]
+    calls = getattr(last, "tool_calls", None)
+    if not calls:
+        return "validate"
+    if any(call["name"] in WRITE_TOOLS for call in calls):
+        return "approval"
+    return "tools"
 
-def mock_booking(state: dict) -> dict:
-    """Create mock booking confirmation"""
-    if state.get('approved'):
-        return {
-            "booking_confirmed": True,
-            "confirmation_number": "TW-" + os.urandom(4).hex().upper(),
-            "details": state.get('itinerary')
-        }
-    return {"booking_confirmed": False}
+
+def approval(state: State) -> Command:
+    last = state["messages"][-1]
+    print("APPROVAL NODE: requested (runs before and after resume)")
+    decision = interrupt({
+        "question": "Approve this travel action?",
+        "tool_calls": [{"name": c["name"], "args": c["args"]} for c in last.tool_calls],
+    })
+    if decision["action"] == "approve":
+        return Command(goto="tools")
+    if decision["action"] == "edit":
+        edited = last.model_copy(update={"tool_calls": decision["tool_calls"]})
+        return Command(goto="tools", update={"messages": [edited]})
+    rejection = [ToolMessage(
+        f"Rejected by user: {decision.get('reason', '')}",
+        tool_call_id=c["id"],
+    ) for c in last.tool_calls]
+    return Command(goto="agent", update={"messages": rejection})

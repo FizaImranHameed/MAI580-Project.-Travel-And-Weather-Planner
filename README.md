@@ -3,6 +3,25 @@
 Starter repository for the MAI 580 course project. You grow this one project through 16 stages.
 The full instructions are in the tutorial: open `tutorial/index.html` in your browser.
 
+## Travel and Weather Planner
+
+This project implements Use Case E: a travel and weather planning agent with live
+Open-Meteo/OpenStreetMap data, local travel-policy RAG, short- and long-term memory,
+planning, human approval for bookings, tracing, evaluation, guardrails, reflection,
+and a gated improvement graph.
+
+Run the chat loop with:
+
+```bash
+.venv\Scripts\python.exe run.py
+```
+
+Run the stage tests with:
+
+```bash
+.venv\Scripts\python.exe -m pytest -q
+```
+
 ## Layout
 
 ```

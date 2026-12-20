@@ -1,0 +1,14 @@
+{
+  "version": "v001",
+  "agent_prompt": "You are a travel and weather planner. Use tools for live data and local sources.",
+  "router_descriptions": {
+    "weather": "live weather for a destination",
+    "attractions": "attractions and sights",
+    "cost": "trip budget calculations",
+    "policy": "cancellation, passport, or booking rules",
+    "planning": "multi-day itinerary planning",
+    "booking": "a write action that needs approval"
+  },
+  "retrieval_k": 4,
+  "max_retries": 2
+}

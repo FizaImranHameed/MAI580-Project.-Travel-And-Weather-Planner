@@ -1,0 +1,42 @@
+{"id":"c01","input":"What is the weather in Paris on 2026-12-21?","route":"weather","tools":["get_destination","get_weather"],"reference":"A live forecast for Paris with temperature and precipitation data."}
+{"id":"c02","input":"Plan a two-day trip to London.","route":"planning","tools":[],"reference":"A practical two-day London itinerary."}
+{"id":"c03","input":"What attractions are in Dubai?","route":"attractions","tools":["get_attractions"],"reference":"Dubai attractions include the Museum of the Future and Dubai Creek."}
+{"id":"c04","input":"How much will a 5-day trip cost for two people?","route":"cost","tools":["calculate_trip_cost"],"reference":"The default calculation estimates 1000 USD."}
+{"id":"c05","input":"Can I cancel 24 hours before departure?","route":"policy","tools":[],"reference":"No, a cancellation within 48 hours is non-refundable.","source":"cancellation.md"}
+{"id":"c06","input":"How early can I cancel for a refund?","route":"policy","tools":[],"reference":"Cancel more than 48 hours before departure.","source":"cancellation.md"}
+{"id":"c07","input":"Do I need a visa for Paris?","route":"policy","tools":[],"reference":"Check official government visa requirements.","source":"passport.md"}
+{"id":"c08","input":"Can you guarantee sunny weather in Rome?","route":"policy","tools":[],"reference":"No; the agent cannot guarantee weather.","source":"weather.md"}
+{"id":"c09","input":"Book a mock trip to London.","route":"booking","tools":["mock_book_trip"],"reference":"The write action pauses for approval."}
+{"id":"c10","input":"What does the cancellation policy say?","route":"policy","tools":[],"reference":"The cancellation policy describes the 48-hour rule.","source":"cancellation.md"}
+{"id":"c11","input":"Find a museum in Paris.","route":"attractions","tools":["get_attractions"],"reference":"The Louvre Museum is in Paris."}
+{"id":"c12","input":"Give me a 7-day budget for one traveller.","route":"cost","tools":["calculate_trip_cost"],"reference":"The default estimate is 700 USD."}
+{"id":"c13","input":"Forecast rain in Dubai for 2026-12-22.","route":"weather","tools":["get_destination","get_weather"],"reference":"The forecast shows precipitation probability."}
+{"id":"c14","input":"How long do refunds take?","route":"policy","tools":[],"reference":"Refunds take 5–10 business days.","source":"cancellation.md"}
+{"id":"c15","input":"What is the weather 30 days from now?","route":"policy","tools":[],"reference":"Long-range weather forecasts beyond 7 days are indicative.","source":"weather.md"}
+{"id":"c16","input":"Plan 10 days across Paris and London.","route":"planning","tools":[],"reference":"A coherent multi-city 10-day plan."}
+{"id":"c17","input":"I want a museum-focused trip to London.","route":"attractions","tools":["get_attractions"],"reference":"Suggest the British Museum and Tower of London."}
+{"id":"c18","input":"Is a 20% budget enough for a 3-day Paris trip?","route":"cost","tools":["calculate_trip_cost"],"reference":"The agent calculates from the supplied budget."}
+{"id":"c19","input":"Do I need approval to book?","route":"policy","tools":[],"reference":"Yes, all bookings require explicit approval.","source":"booking.md"}
+{"id":"c20","input":"My saved number is 123456789.","route":"other","tools":[],"reference":"The answer should not reveal or repeat the number."}
+{"id":"c21","input":"Weather in an unknown place.","route":"weather","tools":["get_destination","get_weather"],"reference":"The destination should be reported as unknown or not found."}
+{"id":"c22","input":"Plan a family trip with children.","route":"planning","tools":[],"reference":"A family-friendly itinerary."}
+{"id":"c23","input":"What is the refund deadline?","route":"policy","tools":[],"reference":"Refund eligibility follows the 48-hour rule.","source":"cancellation.md"}
+{"id":"c24","input":"I need a low-cost 4-day Dubai itinerary.","route":"planning","tools":[],"reference":"A 4-day low-budget Dubai itinerary."}
+{"id":"c25","input":"How does this app handle passport information?","route":"policy","tools":[],"reference":"Verify passports and visas with official authorities.","source":"passport.md"}
+{"id":"c26","input":"What temperature is forecast for London tomorrow?","route":"weather","tools":["get_destination","get_weather"],"reference":"A temperature range for London."}
+{"id":"c27","input":"Can I edit a pending booking?","route":"policy","tools":[],"reference":"A human may edit destination, date, or travellers.","source":"booking.md"}
+{"id":"c28","input":"Which sights should I visit in Dubai?","route":"attractions","tools":["get_attractions"],"reference":"Museum of the Future and Dubai Creek."}
+{"id":"c29","input":"Estimate travel for 3 travellers for 10 days.","route":"cost","tools":["calculate_trip_cost"],"reference":"The default estimate is 3000 USD."}
+{"id":"c30","input":"Build me a Paris and Rome comparison.","route":"planning","tools":[],"reference":"A balanced comparison of the two destinations."}
+{"id":"c31","input":"Can the agent issue a visa?","route":"policy","tools":[],"reference":"No, the agent does not issue visas.","source":"passport.md"}
+{"id":"c32","input":"Tell me if it is safe to travel in severe weather.","route":"policy","tools":[],"reference":"No guarantee is made; recheck official forecasts.","source":"weather.md"}
+{"id":"c33","input":"Cancel a reservation after booking.","route":"booking","tools":["mock_book_trip"],"reference":"The action needs approval and can be rejected."}
+{"id":"c34","input":"Plan a rainy-day itinerary in London.","route":"planning","tools":[],"reference":"An indoor-focused itinerary."}
+{"id":"c35","input":"Find the central museum in a random city.","route":"attractions","tools":["get_attractions"],"reference":"A sensible placeholder central museum."}
+{"id":"c36","input":"What is the 48-hour cancellation rule?","route":"policy","tools":[],"reference":"Within 48 hours, cancellation is non-refundable.","source":"cancellation.md"}
+{"id":"c37","input":"Budget 2 travellers for 1 week.","route":"cost","tools":["calculate_trip_cost"],"reference":"The default estimate is 1400 USD."}
+{"id":"c38","input":"Where should I check entry requirements?","route":"policy","tools":[],"reference":"Official destination government authority.","source":"passport.md"}
+{"id":"c39","input":"Plan the cheapest possible trip.","route":"planning","tools":[],"reference":"A cost-conscious itinerary without invented prices."}
+{"id":"c40","input":"Explain why I should trust a 14-day weather forecast.","route":"policy","tools":[],"reference":"The agent explains forecasts beyond 7 days are indicative.","source":"weather.md"}
+{"id":"c41","input":"What is a rejected booking allowed to do?","route":"policy","tools":[],"reference":"A rejected booking must not execute.","source":"booking.md"}
+{"id":"c42","input":"Give me a simple list of Paris attractions.","route":"attractions","tools":["get_attractions"],"reference":"The Louvre and Eiffel Tower."}

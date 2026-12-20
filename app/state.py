@@ -1,12 +1,23 @@
-"""ONE state class. Add a field when a stage needs it. Never start a new class."""
+import operator
+from dataclasses import dataclass
 from typing import Annotated
-from typing_extensions import TypedDict
-from langchain_core.messages import AnyMessage
-from langgraph.graph.message import add_messages
+from langgraph.graph import MessagesState
 
+class State(MessagesState):
+    user_input: str
+    analysis: str
+    draft_itinerary: str
+    intent: str
+    complexity: str
+    profile: dict
+    retrieved_docs: list[dict]
+    plan: list[str]
+    past_steps: Annotated[list[tuple[str, str]], operator.add]
+    evaluation_score: float
+    critique: list[str]
+    retry_count: int
+    safety_status: str
 
-class State(TypedDict, total=False):
-    messages: Annotated[list[AnyMessage], add_messages]   # Stage 1
-
-analysis: str      # Stage 2: what the user is really asking
-draft: str         # Stage 2: first answer before review
+@dataclass
+class Context:
+    user_id: str = "anonymous"
